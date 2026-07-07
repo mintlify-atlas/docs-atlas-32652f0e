@@ -1,0 +1,90 @@
+---
+title: "Groq Built-in Models: Capabilities & Context Limits"
+sidebarTitle: "Overview"
+description: "Explore every model bundled with aisdk/groq — their labs, context windows, capability states, and per-token pricing where available."
+---
+
+The `aisdk/groq` package ships a curated catalog of Groq-hosted models defined in `resources/models.json`. Every model in the catalog is resolved by the `GroqTextModel` class at runtime, giving you accurate capability introspection without any manual configuration. This page lists each built-in model, its supported capabilities, context limits, and pricing, so you can choose the right model for your workload before writing a line of code.
+
+## Capability states
+
+Each capability on a model can be in one of three states:
+
+| State | Meaning |
+|---|---|
+| **Native** | The model supports this capability directly via the Groq API. |
+| **Adapted** | The SDK transparently adapts the request so the feature works (e.g., `json_schema` downgraded to `json_object` with an injected instruction). |
+| **Not Supported** | The capability is unavailable on this model; attempting to use it throws a `CapabilityNotSupportedException`. |
+
+## Looking up a model
+
+Resolve any catalog model by passing its exact ID to `Groq::model()`:
+
+```php title="Resolving a model handle"
+use AiSdk\Groq;
+
+$model = Groq::model('llama-3.3-70b-versatile');
+```
+
+## Checking capabilities
+
+Once you have a model handle you can inspect its capabilities programmatically:
+
+```php title="Inspecting capability support"
+use AiSdk\Capability;
+use AiSdk\Groq;
+
+$model = Groq::model('llama-3.3-70b-versatile');
+
+// Boolean check
+$model->supports(Capability::StructuredOutput); // true
+
+// Full CapabilitySupport object — exposes ->state and ->source
+$support = $model->capability(Capability::StructuredOutput);
+echo $support->state->name;  // "Adapted"
+echo $support->source;       // e.g. "catalog"
+```
+
+<Tip>
+  Use the `->state` property when you need to branch on **Native** vs **Adapted** — for example, to decide whether to send a `json_schema` response format or fall back to prose parsing.
+</Tip>
+
+## Model catalog
+
+The table below covers every model registered in the catalog. Model IDs that end with `*` are **prefix-matched** — any model ID starting with that prefix resolves to the same capability set (e.g., `meta-llama/llama-4-scout-17b-16e-instruct` matches `meta-llama/llama-4-scout*`).
+
+| Model ID | Lab | Ctx&nbsp;(tokens) | Text&nbsp;Gen | Streaming | Tool&nbsp;Calling | Struct.&nbsp;Output | Text&nbsp;Input | Image&nbsp;Input | Pricing (input / output per 1M) |
+|---|---|---|---|---|---|---|---|---|---|
+| `llama-3.1-8b-instant` | Meta | 131 072 | Native | Native | Native | **Adapted** | Native | — | — |
+| `llama-3.3-70b-versatile` | Meta | 131 072 | Native | Native | Native | **Adapted** | Native | — | — |
+| `meta-llama/llama-4-scout*` | Meta | — | Native | Native | Native | **Adapted** | Native | **Native** | — |
+| `meta-llama/llama-4-maverick*` | Meta | — | Native | Native | Native | **Adapted** | Native | **Native** | — |
+| `moonshotai/kimi*` | MoonshotAI | — | Native | Native | Native | **Native** | Native | — | — |
+| `openai/gpt-oss-20b` | OpenAI | 131 072 | Native | Native | Native | **Native** | Native | — | $0.10 / $0.50 |
+| `openai/gpt-oss-120b` | OpenAI | 131 072 | Native | Native | Native | **Native** | Native | — | $0.15 / $0.75 |
+
+<Note>
+  A `—` in the context-window column means the limit is not declared in the catalog. Groq may still enforce an undocumented limit server-side; check the [Groq model documentation](https://console.groq.com/docs/models) for the latest figures.
+</Note>
+
+## Model notes
+
+### Meta — `llama-3.1-8b-instant` & `llama-3.3-70b-versatile`
+
+These two are the general-purpose workhorses on Groq. Both carry a 131 072-token context window, making them well-suited for long-context summarisation and retrieval tasks. Structured output is **adapted**: the SDK automatically rewrites a `json_schema` response-format request to `json_object` and injects a system instruction telling the model to return valid JSON.
+
+### Meta — `meta-llama/llama-4-scout*` & `meta-llama/llama-4-maverick*`
+
+Llama 4 models add **image input** (multimodal) alongside the full text-generation and tool-calling suite. Because these models are released iteratively under versioned suffixes (e.g., `-instruct`, `-16e-instruct`), the catalog uses a prefix match so every point release inherits the same capability set automatically. Structured output remains adapted.
+
+### MoonshotAI — `moonshotai/kimi*`
+
+Kimi models support **native structured output** — the SDK passes `json_schema` response format directly without any downgrade or injected instruction. Use these when you need strict, validated JSON and want to avoid the overhead of the adapted fallback.
+
+### OpenAI — `openai/gpt-oss-20b` & `openai/gpt-oss-120b`
+
+The `gpt-oss` family is the only Groq-hosted series with published per-token pricing. Both models also support **native structured output**. Choose `20b` for cost-sensitive workloads and `120b` for tasks that benefit from a larger parameter count.
+
+<Note>
+  Pricing figures shown are from `resources/models.json` and may not reflect the latest Groq console rates. Always verify current pricing in the [Groq pricing documentation](https://groq.com/pricing/).
+</Note>

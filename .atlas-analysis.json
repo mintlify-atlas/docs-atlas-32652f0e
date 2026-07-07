@@ -1,0 +1,97 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "PHP AI SDK — Groq Provider",
+  "projectDescription": "Official Groq provider for the PHP AI SDK, enabling text generation, streaming, tool calling, and structured output via Groq-hosted LLMs.",
+  "theme": "luma",
+  "primaryColor": "#F55036",
+  "lightColor": "#FF7A5C",
+  "darkColor": "#C43020",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/overview",
+              "configuration/authentication"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/text-generation",
+              "guides/streaming",
+              "guides/structured-output",
+              "guides/tool-calling",
+              "guides/image-input"
+            ]
+          },
+          {
+            "group": "Models",
+            "pages": [
+              "models/overview",
+              "models/custom-models"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Facade",
+            "pages": [
+              "api-reference/groq-facade",
+              "api-reference/groq-provider",
+              "api-reference/groq-options"
+            ]
+          },
+          {
+            "group": "Model",
+            "pages": [
+              "api-reference/groq-text-model"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Text generation using Groq-hosted LLMs (Llama, Kimi, GPT OSS)",
+    "Streaming responses via Server-Sent Events",
+    "Tool calling / function calling support",
+    "Structured output with automatic json_schema → json_object adaptation",
+    "Image input support for Llama 4 multimodal models",
+    "Custom model registration without requiring a package release",
+    "Provider-specific raw options escape hatch",
+    "Environment variable and programmatic configuration"
+  ],
+  "publicApiSurface": [
+    "Groq::model(string $modelId): TextModelInterface",
+    "Groq::create(array $config): GroqProvider",
+    "Groq::default(): GroqProvider",
+    "Groq::reset(): void",
+    "Groq::registerModel(string|ModelDefinition $model, array $capabilities): void",
+    "GroqProvider::textModel(string $modelId): TextModelInterface",
+    "GroqProvider::name(): string",
+    "GroqOptions::fromArray(array $config): GroqOptions",
+    "GroqOptions::authHeaders(): array",
+    "GroqTextModel::generate(TextModelRequest $request): TextModelResponse",
+    "GroqTextModel::stream(TextModelRequest $request): Generator",
+    "GroqTextModel::capabilities(): array",
+    "GroqTextModel::capability(Capability $capability): CapabilitySupport",
+    "Generate::text(string $prompt): TextGenerationBuilder",
+    "Generate::model(TextModelInterface $model): void",
+    "Generate::configure(Sdk $sdk): void",
+    "Generate::reset(): void"
+  ]
+}

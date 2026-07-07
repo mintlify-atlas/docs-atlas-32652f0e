@@ -1,47 +1,159 @@
 ---
-title: "Quickstart"
-description: "Begin with a guide on the fastest path to a successful outcome"
+title: "Quickstart: PHP AI SDK with Groq"
+sidebarTitle: "Quickstart"
+description: "Install aisdk/groq, set your API key, and generate your first AI response from a Groq model in just a few lines of PHP."
 ---
 
-Describe how someone begins using your product. What is the first thing they need to do? Are there any prerequisites?
-
-A quickstart should take someone from zero to using your product. They'll get a quick win and a sense of what they can accomplish.
-
-## Prerequisites
-
-Before you begin, you must have:
-
-- Requirement one (for example, Node.js 18+, a free account, an API key)
-- Requirement two (for example, a compatible device, a compatible browser, a compatible operating system)
-
-## Get started
+This guide takes you from zero to a working Groq-powered PHP application. By the end you will have installed the package, authenticated with the Groq API, generated text, and seen a streaming response — all using the same fluent `Generate` interface shared across every provider in the PHP AI SDK.
 
 <Steps>
-  <Step title="Install">
-    Describe how to install your product or sign up.
 
-    ```bash
-    npm install your-package
-    ```
-  </Step>
-  <Step title="Configure">
-    Describe any setup or configuration needed before first use.
+<Step title="Install the package">
 
-    ```bash
-    your-cli init
-    ```
-  </Step>
-  <Step title="Run it">
-    Show the first thing a user does to see it working.
+Require `aisdk/groq` via Composer. It automatically pulls in `aisdk/core` and `aisdk/openai-compatible`.
 
-    ```bash
-    your-cli start
-    ```
-  </Step>
-</Steps>
+```bash title="Terminal"
+composer require aisdk/groq
+```
+
+</Step>
+
+<Step title="Set your API key">
+
+The provider reads your key from the `GROQ_API_KEY` environment variable by default. Get a free key from [console.groq.com](https://console.groq.com) under **API Keys**.
+
+```bash title=".env"
+GROQ_API_KEY=gsk_...
+```
 
 <Tip>
-  Give people a way to get help. This could be a link to a support page, a chat with a customer support agent, or a forum for your product.
+  You can also pass the key programmatically when bootstrapping the provider — useful in multi-tenant apps or when reading credentials from a secrets manager:
 
-  Example: Need help? Reach out to us at [support@yourcompany.com](mailto:support@yourcompany.com).
+  ```php title="bootstrap.php"
+  use AiSdk\Groq;
+
+  Groq::create([
+      'apiKey'  => $yourSecretManager->get('GROQ_API_KEY'),
+      'baseUrl' => 'https://api.groq.com/openai/v1', // optional override
+  ]);
+  ```
 </Tip>
+
+</Step>
+
+<Step title="Generate text">
+
+Use `Generate::text()` to send a prompt and read the response. The `->model()` call accepts any `Groq::model()` handle.
+
+```php title="generate.php"
+use AiSdk\Generate;
+use AiSdk\Groq;
+
+$result = Generate::text()
+    ->model(Groq::model('llama-3.3-70b-versatile'))
+    ->instructions('Write short, clear answers.')
+    ->prompt('Explain closures in PHP.')
+    ->run();
+
+echo $result->text;
+// "A closure is an anonymous function that can capture variables from its surrounding scope..."
+```
+
+The `$result` object exposes both the generated text and token-usage information:
+
+```php title="usage.php"
+echo $result->usage->inputTokens;   // e.g. 18
+echo $result->usage->outputTokens;  // e.g. 74
+```
+
+</Step>
+
+<Step title="Set a default model">
+
+If your application always uses the same model, register it once with `Generate::model()`. Every subsequent `Generate::text()` call skips the `->model()` step.
+
+```php title="bootstrap.php"
+use AiSdk\Generate;
+use AiSdk\Groq;
+
+// Call this once during application bootstrap (e.g. a service provider).
+Generate::model(Groq::model('llama-3.3-70b-versatile'));
+```
+
+```php title="anywhere-in-your-app.php"
+use AiSdk\Generate;
+
+// No ->model() needed — uses the default registered above.
+$result = Generate::text('What is the capital of France?')->run();
+
+echo $result->text; // "Paris."
+```
+
+</Step>
+
+<Step title="Stream a response">
+
+For long-form output or real-time UIs, use `->stream()` instead of `->run()`. Iterate over `$stream->chunks()` to receive text as it arrives, then call `->run()` to get the completed `TextModelResponse`.
+
+```php title="stream.php"
+use AiSdk\Generate;
+use AiSdk\Groq;
+
+$stream = Generate::text('Tell me a short story about a robot learning to cook.')
+    ->model(Groq::model('llama-3.3-70b-versatile'))
+    ->stream();
+
+foreach ($stream->chunks() as $chunk) {
+    echo $chunk;        // Print each token as it arrives
+    flush();
+}
+
+// Finalise to access usage stats and provider metadata.
+$result = $stream->run();
+
+echo "\n\nTokens used: " . $result->usage->outputTokens;
+```
+
+</Step>
+
+</Steps>
+
+## Provider Metadata
+
+Every completed response includes a `providerMetadata` map keyed by provider name. The `groq` key holds response-level details returned by the Groq API:
+
+```php title="metadata.php"
+use AiSdk\Generate;
+use AiSdk\Groq;
+
+$result = Generate::text('Hello!')
+    ->model(Groq::model('llama-3.3-70b-versatile'))
+    ->run();
+
+$meta = $result->providerMetadata['groq'];
+
+echo $meta['id'];                  // "chatcmpl_groq_abc123"
+echo $meta['model'];               // "llama-3.3-70b-versatile"
+echo $meta['choice_finish_reason']; // "stop"
+```
+
+<Note>
+  `choice_finish_reason` can be `"stop"` (natural end), `"tool_calls"` (model invoked a tool), `"length"` (context limit reached), or `"content_filter"`. Check this field if you suspect truncation.
+</Note>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Configuration" icon="gear" href="/configuration/overview">
+    Customise the base URL, inject headers, and register models that aren't in the catalogue yet.
+  </Card>
+  <Card title="Text Generation Guide" icon="text" href="/guides/text-generation">
+    Deep-dive into system instructions, tool calling, and structured output with schemas.
+  </Card>
+  <Card title="Models Overview" icon="microchip" href="/models/overview">
+    See every supported Groq model, its context window, and its capability flags.
+  </Card>
+  <Card title="API Reference" icon="code" href="/api-reference">
+    Full reference for `Generate`, `Groq`, `GroqOptions`, and response types.
+  </Card>
+</CardGroup>

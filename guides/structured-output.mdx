@@ -1,0 +1,179 @@
+---
+title: "Structured Output with Groq Models (PHP SDK)"
+sidebarTitle: "Structured Output"
+description: "Learn how the PHP AI SDK handles JSON structured output on Groq, including the automatic json_object fallback and which models offer native support."
+---
+
+The PHP AI SDK lets you request structured JSON responses from Groq models using `->output(Schema::object(...))`. Because most Groq-hosted models do not yet expose the `json_schema` response format natively, the SDK automatically adapts the request: it switches `response_format` to `json_object` and injects a system instruction — _"Respond only with a valid JSON object that matches the requested schema."_ — so you get reliable, schema-shaped output without any extra wiring.
+
+## How Structured Output Works
+
+<Steps>
+
+### Define your schema
+
+Use `Schema::object()` to describe the shape you want back. Nest `Schema::string()`, `Schema::integer()`, and other scalar helpers inside the `properties` array, and call `->required()` on any fields that must be present.
+
+```php title="Define a schema"
+use AiSdk\Schema;
+
+$schema = Schema::object(
+    name: 'address',
+    properties: [
+        Schema::string(name: 'city')->required(),
+        Schema::string(name: 'country')->required(),
+    ],
+);
+```
+
+### Pass the schema to the generate builder
+
+Chain `->output($schema)` onto `Generate::text()` before calling `->run()`. The SDK resolves capability support at build time and adapts the request body accordingly.
+
+```php title="Generate structured output"
+use AiSdk\Generate;
+use AiSdk\Groq;
+use AiSdk\Schema;
+
+$result = Generate::text()
+    ->model(Groq::model('llama-3.3-70b-versatile'))
+    ->prompt('Extract the city and country from: Lahore, Pakistan.')
+    ->output(Schema::object(
+        name: 'address',
+        properties: [
+            Schema::string(name: 'city')->required(),
+            Schema::string(name: 'country')->required(),
+        ],
+    ))
+    ->run();
+```
+
+### Read the parsed result
+
+`$result->output` contains the decoded PHP array — no manual `json_decode` needed.
+
+```php title="Access the output"
+// ['city' => 'Lahore', 'country' => 'Pakistan']
+var_dump($result->output);
+```
+
+</Steps>
+
+## The Adapted Fallback in Practice
+
+For Llama and other Groq-hosted models that do not support `json_schema`, the SDK silently rewrites the request body before it hits the wire:
+
+1. `response_format.type` is changed from `json_schema` to `json_object`.
+2. The system message `"Respond only with a valid JSON object that matches the requested schema."` is prepended (or appended to an existing system turn).
+
+You do not need to do anything differently — the same `->output()` API works for every model. The adaptation happens inside `GroqTextModel::buildBody()` when the resolved `CapabilitySupport->state` is `Adapted`.
+
+<Note>
+The injected instruction is appended to your existing system prompt when one is present, so your own instructions are never overwritten.
+</Note>
+
+## Checking Capability Support
+
+Use `Groq::model('...')->capability(Capability::StructuredOutput)` to inspect how a specific model handles structured output before you run a generation.
+
+```php title="Inspect structured output capability"
+use AiSdk\Capability;
+use AiSdk\Groq;
+
+$support = Groq::model('llama-3.1-8b-instant')
+    ->capability(Capability::StructuredOutput);
+
+// AiSdk\CapabilitySupportState::Adapted
+echo $support->state->value;
+
+// "json_schema response format is adapted to json_object with an added JSON instruction."
+echo $support->strategy;
+```
+
+The `CapabilitySupport` value object exposes two properties:
+
+| Property | Type | Description |
+|---|---|---|
+| `$state` | `CapabilitySupportState` | `Supported`, `Adapted`, or `NotSupported` |
+| `$strategy` | `string` | Human-readable explanation of the adaptation, if any |
+
+## Native vs. Adapted Support
+
+<CodeGroup>
+
+```php title="Adapted — Llama models"
+use AiSdk\Capability;
+use AiSdk\CapabilitySupportState;
+use AiSdk\Groq;
+
+$support = Groq::model('llama-3.3-70b-versatile')
+    ->capability(Capability::StructuredOutput);
+
+// Adapted: uses json_object + injected instruction
+echo $support->state === CapabilitySupportState::Adapted ? 'adapted' : 'other';
+```
+
+```php title="Native — GPT-OSS / Kimi models"
+use AiSdk\Capability;
+use AiSdk\CapabilitySupportState;
+use AiSdk\Groq;
+
+$support = Groq::model('openai/gpt-oss-20b')
+    ->capability(Capability::StructuredOutput);
+
+// Supported: native json_schema sent directly to the API
+echo $support->state === CapabilitySupportState::Supported ? 'native' : 'other';
+```
+
+</CodeGroup>
+
+### Models with Native `json_schema` Support
+
+The following Groq-hosted models receive your schema as a first-class `json_schema` response format — no adaptation, no injected instruction:
+
+| Model ID | Notes |
+|---|---|
+| `openai/gpt-oss-20b` | 131 072-token context |
+| `openai/gpt-oss-120b` | 131 072-token context |
+| `moonshotai/kimi*` | Matches all Kimi variant IDs |
+
+All other models in the Groq catalog (Llama, etc.) receive the `Adapted` state.
+
+<Tip>
+If you are building a production pipeline that requires strict schema enforcement, prefer `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, or a `moonshotai/kimi*` model to get native `json_schema` validation rather than the injected-instruction approach.
+</Tip>
+
+## Complete Example
+
+```php title="Structured output — full example"
+use AiSdk\Capability;
+use AiSdk\Generate;
+use AiSdk\Groq;
+use AiSdk\Schema;
+
+// Optionally confirm adaptation strategy before running
+$support = Groq::model('llama-3.1-8b-instant')
+    ->capability(Capability::StructuredOutput);
+
+echo "Strategy: {$support->strategy}" . PHP_EOL;
+
+// Run the generation
+$result = Generate::text()
+    ->model(Groq::model('llama-3.1-8b-instant'))
+    ->prompt('Extract the city and country from: Lahore, Pakistan.')
+    ->output(Schema::object(
+        name: 'address',
+        properties: [
+            Schema::string(name: 'city')->required(),
+            Schema::string(name: 'country')->required(),
+        ],
+    ))
+    ->run();
+
+// ['city' => 'Lahore', 'country' => 'Pakistan']
+print_r($result->output);
+```
+
+<Warning>
+`$result->output` returns `null` when the model returns malformed JSON. Always validate the value before passing it further downstream, especially when using the adapted fallback on smaller models.
+</Warning>

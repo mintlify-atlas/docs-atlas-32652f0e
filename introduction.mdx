@@ -1,0 +1,67 @@
+---
+title: "Groq Provider for the PHP AI SDK"
+sidebarTitle: "Introduction"
+description: "Learn about aisdk/groq, the official Groq provider for the PHP AI SDK, including supported models, capabilities, and package requirements."
+---
+
+`aisdk/groq` is the official Groq provider for the PHP AI SDK. It connects Groq's ultra-fast inference API to the SDK's unified `Generate` interface, built on top of the shared `aisdk/openai-compatible` wire adapter. All standard SDK features — text generation, streaming, tool calling, structured output, and image input — work with Groq models out of the box, with the same fluent API you use for every other provider.
+
+## Requirements
+
+- **PHP 8.3 or higher**
+- [`aisdk/core`](https://github.com/phpaisdk/core) `^0.2`
+- [`aisdk/openai-compatible`](https://github.com/phpaisdk/openai-compatible) `^0.2`
+
+Both dependencies are pulled in automatically when you install `aisdk/groq` via Composer.
+
+## Capabilities
+
+The table below summarises what the Groq provider supports and how each capability is implemented.
+
+| Capability | Support | Notes |
+|---|---|---|
+| Text generation | ✅ Native | All catalogued models |
+| Streaming | ✅ Native | Server-sent events via `/chat/completions` |
+| Tool calling | ✅ Native | Parallel tool calls supported |
+| Structured output | ⚙️ Adapted / ✅ Native | `json_object` + injected instruction on most models; native `json_schema` on `openai/gpt-oss-*` and `moonshotai/kimi*` |
+| Text input | ✅ Native | All catalogued models |
+| Image input | ✅ Native | Llama 4 models (`meta-llama/llama-4-scout*`, `meta-llama/llama-4-maverick*`) |
+
+<Note>
+  Most Groq-hosted models do not expose a native `json_schema` response format. When you request structured output, the provider automatically downgrades to `json_object` and injects an instruction telling the model to return valid JSON. Models with native schema support (`openai/gpt-oss-20b`, `openai/gpt-oss-120b`, and `moonshotai/kimi*` variants) bypass this adaptation entirely.
+</Note>
+
+## Available Models
+
+The provider ships with a built-in model catalogue at `resources/models.json`. Highlighted entries include:
+
+| Model ID | Context | Structured Output |
+|---|---|---|
+| `llama-3.3-70b-versatile` | 131 072 tokens | Adapted (`json_object`) |
+| `llama-3.1-8b-instant` | 131 072 tokens | Adapted (`json_object`) |
+| `meta-llama/llama-4-scout*` | — | Adapted (`json_object`) |
+| `meta-llama/llama-4-maverick*` | — | Adapted (`json_object`) |
+| `openai/gpt-oss-20b` | 131 072 tokens | Native (`json_schema`) |
+| `openai/gpt-oss-120b` | 131 072 tokens | Native (`json_schema`) |
+| `moonshotai/kimi*` | — | Native (`json_schema`) |
+
+<Tip>
+  You can register models that are not yet in the catalogue using `Groq::registerModel()` — no package update required. See the configuration guide for details.
+</Tip>
+
+## Get Started
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="bolt" href="/quickstart">
+    Install the package and run your first text generation in under five minutes.
+  </Card>
+  <Card title="Configuration" icon="gear" href="/configuration/overview">
+    Set API keys, swap the base URL, add custom headers, and register new models.
+  </Card>
+  <Card title="Text Generation" icon="text" href="/guides/text-generation">
+    Explore prompts, system instructions, tool calling, and structured output.
+  </Card>
+  <Card title="Models" icon="microchip" href="/models/overview">
+    Browse the full model catalogue with capability and context-window details.
+  </Card>
+</CardGroup>

@@ -1,0 +1,144 @@
+---
+title: "GroqOptions — Provider Configuration Value Object"
+sidebarTitle: "GroqOptions"
+description: "Reference for GroqOptions: readonly constructor fields, DEFAULT_BASE_URL and PROVIDER_NAME constants, fromArray() env-var fallback, and authHeaders()."
+---
+
+`GroqOptions` (namespace `AiSdk\Groq`) is an immutable value object that carries all configuration for a `GroqProvider` instance. Every field is declared `readonly`, so the object acts as a snapshot of provider settings from the moment it is constructed. You can build a `GroqOptions` directly via its constructor or — more commonly — via the static `fromArray()` factory, which also reads `GROQ_API_KEY` and `GROQ_BASE_URL` from the environment as fallbacks.
+
+## Constants
+
+| Constant | Value | Description |
+|---|---|---|
+| `GroqOptions::DEFAULT_BASE_URL` | `'https://api.groq.com/openai/v1'` | The production Groq REST API endpoint used when no base URL is specified. |
+| `GroqOptions::PROVIDER_NAME` | `'groq'` | The canonical provider identifier used internally across the SDK for capability lookup, request tagging, and error messages. |
+
+## Constructor
+
+### `new GroqOptions(...)`
+
+Builds an options object from explicit values. All parameters except `apiKey` have sensible defaults.
+
+```php title="Constructing GroqOptions directly"
+use AiSdk\Groq\GroqOptions;
+
+$options = new GroqOptions(
+    apiKey:  'gsk-...',
+    baseUrl: 'https://api.groq.com/openai/v1',
+    headers: ['X-Trace-ID' => 'abc123'],
+);
+```
+
+<ParamField body="apiKey" type="string" required>
+  Your Groq API key. The key is sent as a `Bearer` token in the `Authorization` header on every request. It must be non-empty; an empty string will cause `GroqOptions::fromArray()` to throw before the object is constructed.
+</ParamField>
+
+<ParamField body="baseUrl" type="string" default="https://api.groq.com/openai/v1">
+  The base URL prepended to all API paths. Defaults to `GroqOptions::DEFAULT_BASE_URL`. Useful when routing through an OpenAI-compatible proxy or a local mock server. Trailing slashes are stripped by `fromArray()` but not by the constructor — prefer `fromArray()` to normalise the value.
+</ParamField>
+
+<ParamField body="headers" type="array<string, string>" default="[]">
+  Extra HTTP headers merged into every outbound request via `authHeaders()`. The `Authorization` header is always appended automatically and must not be included here.
+</ParamField>
+
+<ParamField body="sdk" type="Sdk|null" default="null">
+  An optional `AiSdk\Support\Sdk` instance that controls the HTTP transport layer. Pass a custom `Sdk` to inject a test double or pre-configured HTTP client. When `null`, the default transport is used.
+</ParamField>
+
+## Static factory
+
+### `GroqOptions::fromArray()`
+
+Builds a `GroqOptions` from a plain associative array, falling back to environment variables for `apiKey` and `baseUrl`. This is the factory used internally by `Groq::create()`.
+
+```php title="Building from an array with env-var fallback"
+use AiSdk\Groq\GroqOptions;
+
+// All values read from GROQ_API_KEY and GROQ_BASE_URL env vars:
+$options = GroqOptions::fromArray();
+
+// Or override specific keys programmatically:
+$options = GroqOptions::fromArray([
+    'apiKey'  => 'gsk-...',
+    'headers' => ['X-Custom-Header' => 'value'],
+]);
+```
+
+<ParamField body="config" type="array<string, mixed>" default="[]">
+  An associative array mirroring the constructor parameters. Accepted keys: `apiKey`, `baseUrl`, `headers`, `sdk`. Unknown keys are silently ignored.
+</ParamField>
+
+<ResponseField name="returns" type="GroqOptions">
+  A fully constructed, immutable `GroqOptions` instance.
+</ResponseField>
+
+### Environment variable fallback
+
+`fromArray()` applies the following resolution order for each setting:
+
+| Setting | Resolution order |
+|---|---|
+| `apiKey` | `$config['apiKey']` → `GROQ_API_KEY` env var → exception if both missing |
+| `baseUrl` | `$config['baseUrl']` → `GROQ_BASE_URL` env var → `DEFAULT_BASE_URL` |
+| `headers` | `$config['headers']` → `[]` |
+| `sdk` | `$config['sdk']` (must be a `Sdk` instance) → `null` |
+
+```bash title="Setting environment variables"
+export GROQ_API_KEY=gsk-...
+export GROQ_BASE_URL=https://api.groq.com/openai/v1  # optional
+```
+
+<Warning>
+  If `apiKey` is absent from both `$config` and the environment, `fromArray()` throws an exception immediately. Set `GROQ_API_KEY` in your environment or always pass `apiKey` explicitly.
+</Warning>
+
+## Instance method
+
+### `authHeaders()`
+
+Returns the complete set of HTTP headers to attach to every API request, combining the `Authorization` bearer token with any extra headers supplied at construction time.
+
+```php title="Inspecting auth headers"
+use AiSdk\Groq\GroqOptions;
+
+$options = new GroqOptions(
+    apiKey:  'gsk-my-key',
+    headers: ['X-Request-ID' => '42'],
+);
+
+print_r($options->authHeaders());
+// [
+//   'Authorization' => 'Bearer gsk-my-key',
+//   'X-Request-ID'  => '42',
+// ]
+```
+
+<ResponseField name="returns" type="array<string, string>">
+  An associative array of HTTP header name → value pairs. `Authorization` is always the first entry; additional headers from the constructor follow in the order they were provided.
+</ResponseField>
+
+<Note>
+  `authHeaders()` is called by `GroqTextModel` automatically before every HTTP request. You do not need to call it yourself unless you are building a custom transport or debugging outbound headers.
+</Note>
+
+## Complete configuration example
+
+```php title="Full configuration with all options"
+use AiSdk\Groq;
+use AiSdk\Groq\GroqOptions;
+use AiSdk\Groq\GroqProvider;
+
+// Via the Groq facade (recommended for most applications):
+Groq::create([
+    'apiKey'  => 'gsk-...',
+    'baseUrl' => 'https://api.groq.com/openai/v1',
+    'headers' => [
+        'X-Trace-ID'   => 'req-abc',
+        'X-App-Version' => '1.2.3',
+    ],
+]);
+
+// Via GroqOptions directly (useful when managing multiple providers):
+$options  = GroqOptions::fromArray(['apiKey' => 'gsk-...']);
+$provider = new GroqProvider($options);
+```
