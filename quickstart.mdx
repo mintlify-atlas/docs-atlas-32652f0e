@@ -1,7 +1,7 @@
 ---
-title: "Quickstart: PHP AI SDK with Groq"
+title: "Quickstart: Run Your First Groq AI Text Request in PHP"
 sidebarTitle: "Quickstart"
-description: "Install aisdk/groq, set your API key, and generate your first AI response from a Groq model in just a few lines of PHP."
+description: "Install aisdk/groq via Composer, configure your Groq API key, and generate your first AI text response with streaming support in just a few lines of PHP."
 ---
 
 This guide takes you from zero to a working Groq-powered PHP application. By the end you will have installed the package, authenticated with the Groq API, generated text, and seen a streaming response — all using the same fluent `Generate` interface shared across every provider in the PHP AI SDK.
@@ -153,7 +153,7 @@ echo $meta['choice_finish_reason']; // "stop"
   <Card title="Models Overview" icon="microchip" href="/models/overview">
     See every supported Groq model, its context window, and its capability flags.
   </Card>
-  <Card title="API Reference" icon="code" href="/api-reference">
-    Full reference for `Generate`, `Groq`, `GroqOptions`, and response types.
+  <Card title="API Reference" icon="code" href="/api-reference/groq-facade">
+    Full reference for the `Groq` facade, `GroqProvider`, `GroqOptions`, and response types.
   </Card>
 </CardGroup>

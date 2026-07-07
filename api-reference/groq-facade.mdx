@@ -144,12 +144,11 @@ Groq::registerModel('llama-5-70b', capabilities: [
 
 ```php title="Registering a model with a ModelDefinition"
 use AiSdk\Groq;
-use AiSdk\Support\ModelDefinition;
+use AiSdk\ModelDefinition;
 
 Groq::registerModel(
     new ModelDefinition(
-        provider: 'groq',
-        modelId: 'llama-5-70b',
+        id: 'llama-5-70b',
         capabilities: [...],
     )
 );

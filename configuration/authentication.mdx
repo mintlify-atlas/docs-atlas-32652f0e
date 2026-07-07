@@ -1,5 +1,5 @@
 ---
-title: "Authenticating with the Groq API in PHP"
+title: "Authenticating with the Groq API Using the PHP AI SDK"
 sidebarTitle: "Authentication"
 description: "Learn how to obtain a Groq API key, pass it to the PHP AI SDK, and follow best practices to keep credentials out of your source code."
 ---
@@ -69,7 +69,7 @@ This means every outbound request carries:
 Authorization: Bearer gsk-your-api-key-here
 ```
 
-Any additional entries in the `headers` array are merged in after the `Authorization` header. The merge order guarantees you cannot accidentally overwrite `Authorization` by mistake — the auth header is always set first.
+Any additional entries in the `headers` array are merged in after the `Authorization` header. Because PHP's `array_merge` lets later keys overwrite earlier ones, avoid including an `Authorization` key in your `headers` array — it would silently replace the auth header set by the SDK.
 
 ## Merging Custom Headers Alongside Auth
 

@@ -37,12 +37,18 @@ use AiSdk\Groq;
 $model = Groq::model('llama-3.3-70b-versatile');
 
 // Boolean check
-$model->supports(Capability::StructuredOutput); // true
+$model->supports(Capability::ToolCalling); // true
+$model->supports(Capability::StructuredOutput); // false
 
 // Full CapabilitySupport object — exposes ->state and ->source
-$support = $model->capability(Capability::StructuredOutput);
-echo $support->state->name;  // "Adapted"
+$support = $model->capability(Capability::ToolCalling);
+echo $support->state->name;  // "Supported"
 echo $support->source;       // e.g. "catalog"
+
+// For a model with Adapted structured output:
+$model8b = Groq::model('llama-3.1-8b-instant');
+$support8b = $model8b->capability(Capability::StructuredOutput);
+echo $support8b->state->name;  // "Adapted"
 ```
 
 <Tip>
@@ -56,9 +62,9 @@ The table below covers every model registered in the catalog. Model IDs that end
 | Model ID | Lab | Ctx&nbsp;(tokens) | Text&nbsp;Gen | Streaming | Tool&nbsp;Calling | Struct.&nbsp;Output | Text&nbsp;Input | Image&nbsp;Input | Pricing (input / output per 1M) |
 |---|---|---|---|---|---|---|---|---|---|
 | `llama-3.1-8b-instant` | Meta | 131 072 | Native | Native | Native | **Adapted** | Native | — | — |
-| `llama-3.3-70b-versatile` | Meta | 131 072 | Native | Native | Native | **Adapted** | Native | — | — |
-| `meta-llama/llama-4-scout*` | Meta | — | Native | Native | Native | **Adapted** | Native | **Native** | — |
-| `meta-llama/llama-4-maverick*` | Meta | — | Native | Native | Native | **Adapted** | Native | **Native** | — |
+| `llama-3.3-70b-versatile` | Meta | 131 072 | Native | Native | Native | — | Native | — | — |
+| `meta-llama/llama-4-scout*` | Meta | — | Native | Native | Native | — | Native | **Native** | — |
+| `meta-llama/llama-4-maverick*` | Meta | — | Native | Native | Native | — | Native | **Native** | — |
 | `moonshotai/kimi*` | MoonshotAI | — | Native | Native | Native | **Native** | Native | — | — |
 | `openai/gpt-oss-20b` | OpenAI | 131 072 | Native | Native | Native | **Native** | Native | — | $0.10 / $0.50 |
 | `openai/gpt-oss-120b` | OpenAI | 131 072 | Native | Native | Native | **Native** | Native | — | $0.15 / $0.75 |
@@ -71,11 +77,11 @@ The table below covers every model registered in the catalog. Model IDs that end
 
 ### Meta — `llama-3.1-8b-instant` & `llama-3.3-70b-versatile`
 
-These two are the general-purpose workhorses on Groq. Both carry a 131 072-token context window, making them well-suited for long-context summarisation and retrieval tasks. Structured output is **adapted**: the SDK automatically rewrites a `json_schema` response-format request to `json_object` and injects a system instruction telling the model to return valid JSON.
+These two are the general-purpose workhorses on Groq. Both carry a 131 072-token context window, making them well-suited for long-context summarisation and retrieval tasks. Structured output is **adapted** on `llama-3.1-8b-instant`: the SDK automatically rewrites a `json_schema` response-format request to `json_object` and injects a system instruction telling the model to return valid JSON. `llama-3.3-70b-versatile` does **not** support structured output in any form — neither native nor adapted.
 
 ### Meta — `meta-llama/llama-4-scout*` & `meta-llama/llama-4-maverick*`
 
-Llama 4 models add **image input** (multimodal) alongside the full text-generation and tool-calling suite. Because these models are released iteratively under versioned suffixes (e.g., `-instruct`, `-16e-instruct`), the catalog uses a prefix match so every point release inherits the same capability set automatically. Structured output remains adapted.
+Llama 4 models add **image input** (multimodal) alongside the full text-generation and tool-calling suite. Because these models are released iteratively under versioned suffixes (e.g., `-instruct`, `-16e-instruct`), the catalog uses a prefix match so every point release inherits the same capability set automatically. Structured output is **not supported** on these models.
 
 ### MoonshotAI — `moonshotai/kimi*`
 

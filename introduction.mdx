@@ -1,5 +1,5 @@
 ---
-title: "Groq Provider for the PHP AI SDK"
+title: "Introduction to aisdk/groq: Groq Provider for PHP AI SDK"
 sidebarTitle: "Introduction"
 description: "Learn about aisdk/groq, the official Groq provider for the PHP AI SDK, including supported models, capabilities, and package requirements."
 ---
@@ -23,12 +23,12 @@ The table below summarises what the Groq provider supports and how each capabili
 | Text generation | ✅ Native | All catalogued models |
 | Streaming | ✅ Native | Server-sent events via `/chat/completions` |
 | Tool calling | ✅ Native | Parallel tool calls supported |
-| Structured output | ⚙️ Adapted / ✅ Native | `json_object` + injected instruction on most models; native `json_schema` on `openai/gpt-oss-*` and `moonshotai/kimi*` |
+| Structured output | ⚙️ Adapted / ✅ Native | `json_object` + injected instruction on `llama-3.1-8b-instant`; native `json_schema` on `openai/gpt-oss-*` and `moonshotai/kimi*` |
 | Text input | ✅ Native | All catalogued models |
 | Image input | ✅ Native | Llama 4 models (`meta-llama/llama-4-scout*`, `meta-llama/llama-4-maverick*`) |
 
 <Note>
-  Most Groq-hosted models do not expose a native `json_schema` response format. When you request structured output, the provider automatically downgrades to `json_object` and injects an instruction telling the model to return valid JSON. Models with native schema support (`openai/gpt-oss-20b`, `openai/gpt-oss-120b`, and `moonshotai/kimi*` variants) bypass this adaptation entirely.
+  Only `llama-3.1-8b-instant` exposes structured output in adapted form — the provider automatically downgrades `json_schema` to `json_object` and injects a JSON instruction. Models with native schema support (`openai/gpt-oss-20b`, `openai/gpt-oss-120b`, and `moonshotai/kimi*` variants) bypass this adaptation entirely. All other catalogued models do not support structured output.
 </Note>
 
 ## Available Models
@@ -37,10 +37,10 @@ The provider ships with a built-in model catalogue at `resources/models.json`. H
 
 | Model ID | Context | Structured Output |
 |---|---|---|
-| `llama-3.3-70b-versatile` | 131 072 tokens | Adapted (`json_object`) |
+| `llama-3.3-70b-versatile` | 131 072 tokens | ❌ Not supported |
 | `llama-3.1-8b-instant` | 131 072 tokens | Adapted (`json_object`) |
-| `meta-llama/llama-4-scout*` | — | Adapted (`json_object`) |
-| `meta-llama/llama-4-maverick*` | — | Adapted (`json_object`) |
+| `meta-llama/llama-4-scout*` | — | ❌ Not supported |
+| `meta-llama/llama-4-maverick*` | — | ❌ Not supported |
 | `openai/gpt-oss-20b` | 131 072 tokens | Native (`json_schema`) |
 | `openai/gpt-oss-120b` | 131 072 tokens | Native (`json_schema`) |
 | `moonshotai/kimi*` | — | Native (`json_schema`) |

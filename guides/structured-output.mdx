@@ -1,5 +1,5 @@
 ---
-title: "Structured Output with Groq Models (PHP SDK)"
+title: "Structured JSON Output with Groq Models in PHP SDK"
 sidebarTitle: "Structured Output"
 description: "Learn how the PHP AI SDK handles JSON structured output on Groq, including the automatic json_object fallback and which models offer native support."
 ---
@@ -36,7 +36,7 @@ use AiSdk\Groq;
 use AiSdk\Schema;
 
 $result = Generate::text()
-    ->model(Groq::model('llama-3.3-70b-versatile'))
+    ->model(Groq::model('llama-3.1-8b-instant'))
     ->prompt('Extract the city and country from: Lahore, Pakistan.')
     ->output(Schema::object(
         name: 'address',
@@ -106,7 +106,7 @@ use AiSdk\Capability;
 use AiSdk\CapabilitySupportState;
 use AiSdk\Groq;
 
-$support = Groq::model('llama-3.3-70b-versatile')
+$support = Groq::model('llama-3.1-8b-instant')
     ->capability(Capability::StructuredOutput);
 
 // Adapted: uses json_object + injected instruction
